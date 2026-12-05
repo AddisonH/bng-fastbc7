@@ -28,32 +28,44 @@ version running through Proton.
 
 ## Install
 
-1. Download `bng-fastbc7-<version>-x86_64-linux.tar.gz` from the
-   [releases page](https://github.com/AddisonH/bng-fastbc7/releases) and extract
-   `libbng_fastbc7.so` to `~/.local/share/bng-fastbc7/`. In a terminal:
+In a terminal (on a Steam Deck or Steam Machine: Desktop Mode, then Konsole), paste:
 
-   ```
-   mkdir -p ~/.local/share/bng-fastbc7
-   tar -xzf bng-fastbc7-*-x86_64-linux.tar.gz --strip-components=1 -C ~/.local/share/bng-fastbc7
-   ```
+```
+curl -fsSL https://raw.githubusercontent.com/AddisonH/bng-fastbc7/master/install.sh | bash
+```
 
-2. In Steam: BeamNG.drive → Properties → Launch Options, enter (replace `deck` with your user name
-   if it differs; on a Steam Deck or Steam Machine it is `deck`):
+It downloads the latest release (checking its checksum), installs it to
+`~/.local/share/bng-fastbc7/`, and adds it to BeamNG.drive's launch options, keeping any you
+already have. Steam has to close for a few seconds while its settings change; the script asks
+first, then starts it again. A backup of the settings file is kept next to it
+(`localconfig.vdf.bak-bng-fastbc7-*`).
 
-   ```
-   LD_PRELOAD=/home/deck/.local/share/bng-fastbc7/libbng_fastbc7.so:$LD_PRELOAD %command%
-   ```
+To uninstall:
 
-   If you already have launch options, keep them and put the `LD_PRELOAD=...` part before
-   `%command%`, e.g. `BNG_FSR4=1 LD_PRELOAD=... %command%`.
+```
+curl -fsSL https://raw.githubusercontent.com/AddisonH/bng-fastbc7/master/install.sh | bash -s -- --uninstall
+```
 
-3. Start the game and load a level. To check it worked, look at
-   `~/.cache/bng-fastbc7/events.log`: it should say `installed` and list one `fast` line per
-   texture.
+To check it worked, load a level and look at `~/.cache/bng-fastbc7/events.log`: it should say
+`installed` and list one `fast` line per texture.
 
 Levels you have already loaded keep their existing cache. To rebuild it with the better-quality
 encoder, delete `~/.local/share/BeamNG/BeamNG.drive/current/temp/art/terrainMaterialCache/` while
 the game is closed.
+
+### Manual install
+
+1. Download `bng-fastbc7-<version>-x86_64-linux.tar.gz` from the
+   [releases page](https://github.com/AddisonH/bng-fastbc7/releases) and extract
+   `libbng_fastbc7.so` to `~/.local/share/bng-fastbc7/`.
+2. In Steam: BeamNG.drive → Properties → Launch Options, paste:
+
+   ```
+   LD_PRELOAD=$HOME/.local/share/bng-fastbc7/libbng_fastbc7.so:$LD_PRELOAD %command%
+   ```
+
+   If you already have launch options, put this before them, e.g.
+   `LD_PRELOAD=... BNG_FSR4=1 %command%`.
 
 To uninstall, remove the launch option and the `~/.local/share/bng-fastbc7` folder.
 

@@ -17,7 +17,7 @@ python3 scripts/third-party-licenses.py > THIRD-PARTY-LICENSES.md
 
 rm -rf "dist/$name" "dist/$name.tar.gz"
 mkdir -p "dist/$name"
-cp "$lib" README.md LICENSE-MIT LICENSE-APACHE THIRD-PARTY-LICENSES.md "dist/$name/"
+cp "$lib" install.sh README.md LICENSE-MIT LICENSE-APACHE THIRD-PARTY-LICENSES.md "dist/$name/"
 tar -C dist -czf "dist/$name.tar.gz" "$name"
 (cd dist && sha256sum "$name.tar.gz" > "$name.tar.gz.sha256")
 echo "dist/$name.tar.gz"
