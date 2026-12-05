@@ -1,6 +1,6 @@
 [package]
 name = "bng-fastbc7"
-version = "0.2.0"
+version = "0.2.1"
 edition = "2024"
 description = "LD_PRELOAD hook that replaces BeamNG.drive's DirectXTex BC7 encoder with Intel's ISPC encoder on all cores"
 license = "MIT OR Apache-2.0"
