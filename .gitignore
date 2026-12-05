@@ -3,3 +3,4 @@ deps/
 build/
 tools/build/
 tools/bench/samples/
+dist/
