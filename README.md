@@ -1,12 +1,14 @@
 # bng-tune
 
-Faster first-time level loads for the native Linux build of BeamNG.drive.
+Performance fixes for the native Linux build of BeamNG.drive. No game files are changed.
 
-The first time BeamNG loads a level it builds a terrain texture cache, compressing every terrain
-texture with a slow encoder. On a Steam Machine that is one to two minutes with the loading bar
-standing still, for every level, and again after game updates (they clear the cache).
-
-`libbng_tune.so` swaps in a much faster encoder while the game runs. No game files are changed.
+- **Faster first-time level loads.** The first time BeamNG loads a level it builds a terrain
+  texture cache, compressing every terrain texture with a slow encoder. On a Steam Machine that
+  is one to two minutes with the loading bar standing still, for every level, and again after
+  game updates (they clear the cache). bng-tune swaps in a much faster encoder.
+- **Smoother menus.** The game updates its UI only on every other frame it sends, so menus run
+  at 15 fps when idle and 20 to 30 fps while navigating. bng-tune lets the UI update itself at
+  60 fps, and a small UI mod removes work some menu pages repeat on every input.
 
 | Hirochi Raceway, empty cache, Steam Machine | Without | With bng-tune |
 |---|---|---|
@@ -16,12 +18,17 @@ standing still, for every level, and again after game updates (they clear the ca
 
 Once a level's cache exists, loads are fast with or without this (3.8 s here).
 
+| Main menu UI, desktop | Without | With bng-tune |
+|---|---|---|
+| Idle | 15 fps | 60 fps |
+| Navigating with a controller | 20–30 fps | 50–60 fps |
+
 ## Status
 
 Provided as is. Tested with **BeamNG.drive 0.40.6** (native Linux build) on a Steam Machine running
-SteamOS. It checks that the game is the build it was made for; after a game update that changes
-the relevant code it disables itself and the game loads as usual, just slowly. Issues and pull
-requests are welcome, but there is no promise of support.
+SteamOS and on an Arch desktop. Each part checks that the game is the build it was made for; after
+a game update that changes the relevant code it disables itself and the game behaves as usual.
+Issues and pull requests are welcome, but there is no promise of support.
 
 Only the **native Linux build** (`BinLinux/BeamNG.drive.x64`) is supported, not the Windows
 version running through Proton.
@@ -34,9 +41,9 @@ In a terminal (on a Steam Deck or Steam Machine: Desktop Mode, then Konsole), pa
 curl -fsSL https://raw.githubusercontent.com/AddisonH/bng-tune/master/install.sh | bash
 ```
 
-It downloads the latest release (checking its checksum), installs it to
-`~/.local/share/bng-tune/`, and adds it to BeamNG.drive's launch options, keeping any you
-already have. Steam has to close for a few seconds while its settings change; the script asks
+It downloads the latest release (checking its checksum), installs the library to
+`~/.local/share/bng-tune/` and the UI mod to the game's `mods` folder, and adds the library to
+BeamNG.drive's launch options, keeping any you already have. Steam has to close for a few seconds while its settings change; the script asks
 first, then starts it again. A backup of the settings file is kept next to it
 (`localconfig.vdf.bak-bng-tune-*`).
 
@@ -46,8 +53,9 @@ To uninstall:
 curl -fsSL https://raw.githubusercontent.com/AddisonH/bng-tune/master/install.sh | bash -s -- --uninstall
 ```
 
-To check it worked, load a level and look at `~/.cache/bng-tune/events.log`: it should say
-`installed` and list one `fast` line per texture.
+To check it worked, start the game and look at `~/.cache/bng-tune/events.log`: it should say
+`installed` and `the UI paces its own frames`, and list one `fast` line per texture once you
+load a level.
 
 Levels you have already loaded keep their existing cache. To rebuild it with the better-quality
 encoder, delete `~/.local/share/BeamNG/BeamNG.drive/current/temp/art/terrainMaterialCache/` while
@@ -56,8 +64,9 @@ the game is closed.
 ### Manual install
 
 1. Download `bng-tune-<version>-x86_64-linux.tar.gz` from the
-   [releases page](https://github.com/AddisonH/bng-tune/releases) and extract
-   `libbng_tune.so` to `~/.local/share/bng-tune/`.
+   [releases page](https://github.com/AddisonH/bng-tune/releases), extract
+   `libbng_tune.so` to `~/.local/share/bng-tune/`, and copy `bng_tune.zip` to
+   `~/.local/share/BeamNG/BeamNG.drive/current/mods/`.
 2. In Steam: BeamNG.drive → Properties → Launch Options, paste:
 
    ```
@@ -67,7 +76,7 @@ the game is closed.
    If you already have launch options, put this before them, e.g.
    `LD_PRELOAD=... BNG_FSR4=1 %command%`.
 
-To uninstall, remove the launch option and the `~/.local/share/bng-tune` folder.
+To uninstall, remove the launch option, the `~/.local/share/bng-tune` folder and `bng_tune.zip`.
 
 ### Options
 
@@ -79,9 +88,15 @@ Add these before `%command%` like the `LD_PRELOAD` part.
 | `BNG_TUNE_BC7_THREADS` | worker threads (default: all) |
 | `BNG_TUNE_BC7_MODE=log` | use the game's own encoder but log how long each texture takes |
 | `BNG_TUNE_BC7_FORCE=1` | run even on a game build it was not tested with (risky) |
+| `BNG_TUNE_BC7_DISABLE=1` | leave terrain texture compression alone |
+| `BNG_TUNE_UI_DISABLE=1` | leave UI frame pacing alone |
 | `BNG_TUNE_DISABLE=1` | do nothing |
 
+The UI mod can be turned off in the game's mod manager like any other mod.
+
 ## How it works
+
+### Terrain textures
 
 The game compresses terrain textures to BC7 with Microsoft's DirectXTex library, compiled into the
 executable, using its quick BC7 mode (`TEX_COMPRESS_PARALLEL | TEX_COMPRESS_BC7_QUICK`, plus
@@ -106,6 +121,26 @@ its quick mode.
 - CEF helper processes (same binary, `--type=...`) are left alone.
 
 The library needs glibc 2.34 or newer and `libgcc_s.so.1`, both of which the game itself needs.
+
+### UI
+
+BeamNG draws its UI with an embedded Chromium (CEF) rendering offscreen. The game drives it with
+external begin frames: 30 a second while idle, up to 60 while something changes. A UI frame needs
+two of them, one to produce it and one to display it, so the UI runs at half that rate.
+
+- The library replaces `cef_browser_host_create_browser_sync`, which the game imports from
+  `libcef.so`. For the offscreen UI browser it turns external begin frames off and sets a 60 fps
+  frame rate, so Chromium schedules its own frames; the game's message loop still collects them.
+  The game's begin frames are dropped. It only does this if the running CEF is the version its
+  struct definitions come from (`scripts/cef-bindings.sh`).
+- The UI mod (`mod/`) is a UI mod entry point. When the UI starts it replaces a few functions of
+  the running UI, and puts them back on unload:
+  - The navigation watchdog checked the visibility of every item on a page, about 5 ms each
+    time, only to learn whether any was visible. It now stops at the first.
+  - The game resends the menu's unchanged global streams every frame; they are no longer
+    rebroadcast to the page unless they change.
+  - The Controls › Bindings page rebuilt the bindings of every action from all devices on
+    most inputs. Each lookup is now cached until the bindings it read change.
 
 ## Building
 

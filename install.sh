@@ -1,16 +1,18 @@
 #!/usr/bin/env bash
-# Installs bng-tune and adds it to BeamNG.drive's Steam launch options.
+# Installs bng-tune: adds its library to BeamNG.drive's Steam launch options and its UI mod to
+# the game's mods folder.
 #
 #   curl -fsSL https://raw.githubusercontent.com/AddisonH/bng-tune/master/install.sh | bash
 #
 # Options: --uninstall, --yes (don't ask before closing Steam), --no-restart (leave Steam closed).
-# Run from an extracted release folder, it installs the libbng_tune.so next to it instead of
-# downloading the latest release.
+# Run from an extracted release folder, it installs the files next to it instead of downloading
+# the latest release.
 set -euo pipefail
 
 REPO=AddisonH/bng-tune
 APPID=284160 # BeamNG.drive
 LIB=libbng_tune.so
+MOD=bng_tune.zip
 # Steam expands $HOME and $LD_PRELOAD itself when it starts the game; keep them literal here.
 # shellcheck disable=SC2016
 OPTION='LD_PRELOAD=$HOME/.local/share/bng-tune/libbng_tune.so:$LD_PRELOAD'
@@ -21,7 +23,7 @@ for arg in "$@"; do
     --uninstall) action=uninstall ;;
     --yes | -y) yes=1 ;;
     --no-restart) restart=0 ;;
-    -h | --help) sed -n '2,9p' "$0" 2>/dev/null | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h | --help) sed -n '2,10p' "$0" 2>/dev/null | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "unknown option: $arg" >&2; exit 2 ;;
   esac
 done
@@ -48,6 +50,7 @@ done
 [ -n "$steam_root" ] || die "Steam not found (looked in ~/.local/share/Steam, ~/.steam/steam and Flatpak)"
 dest=$steam_home/.local/share/bng-tune
 old_dest=$steam_home/.local/share/bng-fastbc7 # before the rename to bng-tune
+mods=$steam_home/.local/share/BeamNG/BeamNG.drive/current/mods
 
 shopt -s nullglob
 configs=("$steam_root"/userdata/*/config/localconfig.vdf)
@@ -244,9 +247,9 @@ if [ $action = install ]; then
   here=$(dirname "$(readlink -f "${BASH_SOURCE[0]:-/dev/null}")" 2>/dev/null || true)
   work=$(mktemp -d)
   trap 'rm -f "$vdf_tool"; rm -rf "$work"' EXIT # replaced by cleanup below
-  if [ -n "$here" ] && [ -f "$here/$LIB" ]; then
-    say "Using $here/$LIB"
-    cp "$here/$LIB" "$work/$LIB"
+  if [ -n "$here" ] && [ -f "$here/$LIB" ] && [ -f "$here/$MOD" ]; then
+    say "Using the files in $here"
+    cp "$here/$LIB" "$here/$MOD" "$work/"
   else
     say "Downloading the latest release"
     api=$(curl -fsSL "https://api.github.com/repos/$REPO/releases/latest") || die "cannot reach GitHub"
@@ -257,7 +260,7 @@ if [ $action = install ]; then
     curl -fsSL -o "$work/$name.sha256" "$url.sha256" || die "download failed: $url.sha256"
     (cd "$work" && sha256sum -c --quiet "$name.sha256") || die "checksum mismatch for $name"
     tar -xzf "$work/$name" -C "$work" --strip-components=1
-    [ -f "$work/$LIB" ] || die "$LIB missing from $name"
+    [ -f "$work/$LIB" ] && [ -f "$work/$MOD" ] || die "$LIB or $MOD missing from $name"
   fi
 fi
 
@@ -314,6 +317,12 @@ if [ $action = install ]; then
   mkdir -p "$dest"
   install -m 755 "$work/$LIB" "$dest/$LIB"
   say "Installed $dest/$LIB"
+  if [ -d "$mods" ]; then
+    install -m 644 "$work/$MOD" "$mods/$MOD"
+    say "Installed $mods/$MOD"
+  else
+    say "Start BeamNG.drive once and run this again to add the UI mod ($mods does not exist yet)"
+  fi
 fi
 
 stamp=$(date +%Y%m%d-%H%M%S)
@@ -326,6 +335,10 @@ done
 if [ $action = uninstall ]; then
   rm -rf "$dest"
   say "Removed $dest"
+  if [ -f "$mods/$MOD" ]; then
+    rm -f "$mods/$MOD"
+    say "Removed $mods/$MOD"
+  fi
 fi
 if [ -d "$old_dest" ]; then
   rm -rf "$old_dest"
@@ -335,7 +348,7 @@ fi
 start_steam
 
 if [ $action = install ]; then
-  say "Done. Load a level in BeamNG.drive; ~/.cache/bng-tune/events.log shows what it did."
+  say "Done. Start BeamNG.drive; ~/.cache/bng-tune/events.log shows what it did."
 else
   say "bng-tune removed."
 fi
