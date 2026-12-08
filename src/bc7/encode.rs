@@ -8,8 +8,8 @@ use intel_tex_2::RgbaSurface;
 use intel_tex_2::bc7::{self, EncodeSettings};
 use rayon::prelude::*;
 
-use crate::Game;
-use crate::dx::{self, Image, ScratchImage, TexMetadata};
+use super::Game;
+use super::dx::{self, Image, ScratchImage, TexMetadata};
 
 #[derive(Clone, Copy)]
 pub struct Profile {
