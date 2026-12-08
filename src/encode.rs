@@ -206,8 +206,8 @@ fn convert_row(
                 return false;
             }
             for (d, v) in dst.as_chunks_mut::<4>().0.iter_mut().zip(scratch.iter()) {
-                for c in 0..4 {
-                    d[c] = (v.0[c].clamp(0.0, 1.0) * 255.0 + 0.5) as u8;
+                for (d, v) in d.iter_mut().zip(v.0) {
+                    *d = (v.clamp(0.0, 1.0) * 255.0 + 0.5) as u8;
                 }
             }
         }
