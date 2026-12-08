@@ -27,6 +27,10 @@ intel = root / "tools/third_party/ispc_texcomp/license.txt"
 print("## Intel ISPC Texture Compressor (kernels inside intel_tex_2)\n")
 print("License: MIT\n\n```\n" + intel.read_text().strip() + "\n```\n")
 
+# src/ui/cef.rs is generated from the CEF C API headers.
+print("## Chromium Embedded Framework (struct definitions in src/ui/cef.rs)\n")
+print("License: BSD-3-Clause\n\n```\n" + (FALLBACK_DIR / "cef.txt").read_text().strip() + "\n```\n")
+
 for pkg in sorted(meta["packages"], key=lambda p: (p["name"], p["version"])):
     if pkg["id"] not in resolved or pkg["name"] == "bng-tune":
         continue
