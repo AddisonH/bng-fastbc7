@@ -1,6 +1,6 @@
 // Checks the hook's fast path against real DirectXTex: same ScratchImage layout, same image count,
 // sizes and pitches for every mip level, and BC7 quality close to DirectXTex's on a real texture.
-// usage: selftest <libbng_fastbc7.so> <rgba png>
+// usage: selftest <libbng_tune.so> <rgba png>
 #include <dlfcn.h>
 
 #include <chrono>
@@ -105,13 +105,13 @@ static void run(SelftestFn selftest, const DirectX::ScratchImage& mips, DXGI_FOR
 int main(int argc, char** argv)
 {
     if (argc < 3) {
-        fprintf(stderr, "usage: selftest <libbng_fastbc7.so> <png>\n");
+        fprintf(stderr, "usage: selftest <libbng_tune.so> <png>\n");
         return 2;
     }
     void* lib = dlopen(argv[1], RTLD_NOW | RTLD_LOCAL);
     if (!lib) { fprintf(stderr, "%s\n", dlerror()); return 2; }
-    auto selftest = reinterpret_cast<SelftestFn>(dlsym(lib, "bng_fastbc7_selftest"));
-    if (!selftest) { fprintf(stderr, "bng_fastbc7_selftest not exported\n"); return 2; }
+    auto selftest = reinterpret_cast<SelftestFn>(dlsym(lib, "bng_tune_bc7_selftest"));
+    if (!selftest) { fprintf(stderr, "bng_tune_bc7_selftest not exported\n"); return 2; }
 
     int w, h, n;
     uint8_t* px = stbi_load(argv[2], &w, &h, &n, 4);

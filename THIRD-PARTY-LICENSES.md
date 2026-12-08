@@ -1,6 +1,6 @@
 # Third-party licenses
 
-`libbng_fastbc7.so` includes code from the following projects.
+`libbng_tune.so` includes code from the following projects.
 
 ## Intel ISPC Texture Compressor (kernels inside intel_tex_2)
 

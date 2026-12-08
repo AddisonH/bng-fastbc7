@@ -1,4 +1,4 @@
-//! Appends lines to `~/.cache/bng-fastbc7/events.log` (or `$XDG_CACHE_HOME/...`).
+//! Appends lines to `~/.cache/bng-tune/events.log` (or `$XDG_CACHE_HOME/...`).
 
 use std::fmt::Arguments;
 use std::fs::{File, OpenOptions};
@@ -19,7 +19,7 @@ pub fn open() {
             None => return,
         },
     }
-    .join("bng-fastbc7");
+    .join("bng-tune");
     if std::fs::create_dir_all(&dir).is_err() {
         return;
     }

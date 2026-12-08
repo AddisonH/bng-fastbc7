@@ -1,4 +1,4 @@
-# bng-fastbc7
+# bng-tune
 
 Faster first-time level loads for the native Linux build of BeamNG.drive.
 
@@ -6,9 +6,9 @@ The first time BeamNG loads a level it builds a terrain texture cache, compressi
 texture with a slow encoder. On a Steam Machine that is one to two minutes with the loading bar
 standing still, for every level, and again after game updates (they clear the cache).
 
-`libbng_fastbc7.so` swaps in a much faster encoder while the game runs. No game files are changed.
+`libbng_tune.so` swaps in a much faster encoder while the game runs. No game files are changed.
 
-| Hirochi Raceway, empty cache, Steam Machine | Without | With bng-fastbc7 |
+| Hirochi Raceway, empty cache, Steam Machine | Without | With bng-tune |
 |---|---|---|
 | Terrain loading step | 80.4 s | 7.5 s |
 | Whole level load | | 11.0 s |
@@ -31,22 +31,22 @@ version running through Proton.
 In a terminal (on a Steam Deck or Steam Machine: Desktop Mode, then Konsole), paste:
 
 ```
-curl -fsSL https://raw.githubusercontent.com/AddisonH/bng-fastbc7/master/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/AddisonH/bng-tune/master/install.sh | bash
 ```
 
 It downloads the latest release (checking its checksum), installs it to
-`~/.local/share/bng-fastbc7/`, and adds it to BeamNG.drive's launch options, keeping any you
+`~/.local/share/bng-tune/`, and adds it to BeamNG.drive's launch options, keeping any you
 already have. Steam has to close for a few seconds while its settings change; the script asks
 first, then starts it again. A backup of the settings file is kept next to it
-(`localconfig.vdf.bak-bng-fastbc7-*`).
+(`localconfig.vdf.bak-bng-tune-*`).
 
 To uninstall:
 
 ```
-curl -fsSL https://raw.githubusercontent.com/AddisonH/bng-fastbc7/master/install.sh | bash -s -- --uninstall
+curl -fsSL https://raw.githubusercontent.com/AddisonH/bng-tune/master/install.sh | bash -s -- --uninstall
 ```
 
-To check it worked, load a level and look at `~/.cache/bng-fastbc7/events.log`: it should say
+To check it worked, load a level and look at `~/.cache/bng-tune/events.log`: it should say
 `installed` and list one `fast` line per texture.
 
 Levels you have already loaded keep their existing cache. To rebuild it with the better-quality
@@ -55,19 +55,19 @@ the game is closed.
 
 ### Manual install
 
-1. Download `bng-fastbc7-<version>-x86_64-linux.tar.gz` from the
-   [releases page](https://github.com/AddisonH/bng-fastbc7/releases) and extract
-   `libbng_fastbc7.so` to `~/.local/share/bng-fastbc7/`.
+1. Download `bng-tune-<version>-x86_64-linux.tar.gz` from the
+   [releases page](https://github.com/AddisonH/bng-tune/releases) and extract
+   `libbng_tune.so` to `~/.local/share/bng-tune/`.
 2. In Steam: BeamNG.drive → Properties → Launch Options, paste:
 
    ```
-   LD_PRELOAD=$HOME/.local/share/bng-fastbc7/libbng_fastbc7.so:$LD_PRELOAD %command%
+   LD_PRELOAD=$HOME/.local/share/bng-tune/libbng_tune.so:$LD_PRELOAD %command%
    ```
 
    If you already have launch options, put this before them, e.g.
    `LD_PRELOAD=... BNG_FSR4=1 %command%`.
 
-To uninstall, remove the launch option and the `~/.local/share/bng-fastbc7` folder.
+To uninstall, remove the launch option and the `~/.local/share/bng-tune` folder.
 
 ### Options
 
@@ -75,11 +75,11 @@ Add these before `%command%` like the `LD_PRELOAD` part.
 
 | Variable | Effect |
 |---|---|
-| `BNG_FASTBC7_PROFILE` | `ultrafast`, `veryfast`, `fast`, `basic` (default), `slow`: speed vs quality |
-| `BNG_FASTBC7_THREADS` | worker threads (default: all) |
-| `BNG_FASTBC7_MODE=log` | use the game's own encoder but log how long each texture takes |
-| `BNG_FASTBC7_FORCE=1` | run even on a game build it was not tested with (risky) |
-| `BNG_FASTBC7_DISABLE=1` | do nothing |
+| `BNG_TUNE_BC7_PROFILE` | `ultrafast`, `veryfast`, `fast`, `basic` (default), `slow`: speed vs quality |
+| `BNG_TUNE_BC7_THREADS` | worker threads (default: all) |
+| `BNG_TUNE_BC7_MODE=log` | use the game's own encoder but log how long each texture takes |
+| `BNG_TUNE_BC7_FORCE=1` | run even on a game build it was not tested with (risky) |
+| `BNG_TUNE_DISABLE=1` | do nothing |
 
 ## How it works
 
@@ -110,7 +110,7 @@ The library needs glibc 2.34 or newer and `libgcc_s.so.1`, both of which the gam
 ## Building
 
 ```
-cargo build --release          # target/release/libbng_fastbc7.so
+cargo build --release          # target/release/libbng_tune.so
 scripts/release.sh             # release tarball with licenses in dist/
 ```
 
@@ -120,7 +120,7 @@ scripts/release.sh             # release tarball with licenses in dist/
 
 - `bench`: DirectXTex BC7 (default and quick modes) vs Intel ISPC profiles on BeamNG terrain
   source textures, single- and multi-threaded, with PSNR.
-- `selftest`: loads the hook library and runs its fast path (`bng_fastbc7_selftest`) against
+- `selftest`: loads the hook library and runs its fast path (`bng_tune_bc7_selftest`) against
   DirectXTex's `Compress` on full mip chains, with the game's flags and formats. Checks image
   count, sizes, pitches and quality, and that a linear-to-sRGB request is refused.
 
@@ -132,7 +132,7 @@ DirectXTex with `-DBC_USE_OPENMP=OFF -DBUILD_TOOLS=OFF -DBUILD_SAMPLE=OFF -DBUIL
 ```
 cmake -S tools -B tools/build -G Ninja -DCMAKE_PREFIX_PATH=<prefix> -DCMAKE_CXX_FLAGS=-I<prefix>/include -DCMAKE_ISPC_COMPILER=<ispc>
 cmake --build tools/build
-./tools/build/selftest target/release/libbng_fastbc7.so tools/bench/samples/t_dirt_grass_b.png
+./tools/build/selftest target/release/libbng_tune.so tools/bench/samples/t_dirt_grass_b.png
 ./tools/build/bench tools/bench/samples t_dirt_grass t_forest_ground_02
 ```
 

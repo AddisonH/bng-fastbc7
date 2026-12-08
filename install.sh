@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
-# Installs bng-fastbc7 and adds it to BeamNG.drive's Steam launch options.
+# Installs bng-tune and adds it to BeamNG.drive's Steam launch options.
 #
-#   curl -fsSL https://raw.githubusercontent.com/AddisonH/bng-fastbc7/master/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/AddisonH/bng-tune/master/install.sh | bash
 #
 # Options: --uninstall, --yes (don't ask before closing Steam), --no-restart (leave Steam closed).
-# Run from an extracted release folder, it installs the libbng_fastbc7.so next to it instead of
+# Run from an extracted release folder, it installs the libbng_tune.so next to it instead of
 # downloading the latest release.
 set -euo pipefail
 
-REPO=AddisonH/bng-fastbc7
+REPO=AddisonH/bng-tune
 APPID=284160 # BeamNG.drive
-LIB=libbng_fastbc7.so
+LIB=libbng_tune.so
 # Steam expands $HOME and $LD_PRELOAD itself when it starts the game; keep them literal here.
 # shellcheck disable=SC2016
-OPTION='LD_PRELOAD=$HOME/.local/share/bng-fastbc7/libbng_fastbc7.so:$LD_PRELOAD'
+OPTION='LD_PRELOAD=$HOME/.local/share/bng-tune/libbng_tune.so:$LD_PRELOAD'
 
 action=install yes=0 restart=1
 for arg in "$@"; do
@@ -46,7 +46,8 @@ for root in "$HOME/.local/share/Steam" "$HOME/.steam/steam" "$HOME/.var/app/com.
   fi
 done
 [ -n "$steam_root" ] || die "Steam not found (looked in ~/.local/share/Steam, ~/.steam/steam and Flatpak)"
-dest=$steam_home/.local/share/bng-fastbc7
+dest=$steam_home/.local/share/bng-tune
+old_dest=$steam_home/.local/share/bng-fastbc7 # before the rename to bng-tune
 
 shopt -s nullglob
 configs=("$steam_root"/userdata/*/config/localconfig.vdf)
@@ -140,13 +141,13 @@ def unescape(s):
 def escape(s):
     return s.replace("\\", "\\\\").replace('"', '\\"')
 
-OURS = re.compile(r"LD_PRELOAD=\S*libbng_fastbc7\.so\S*\s*")
+OURS = re.compile(r"LD_PRELOAD=\S*libbng_(fastbc7|tune)\.so\S*\s*")
 
 def add(options, option):
-    if "libbng_fastbc7.so" in options:
+    if OURS.search(options):
         return OURS.sub(option + " ", options).strip()
     if "LD_PRELOAD=" in options:
-        raise ValueError("the launch options already set LD_PRELOAD; add bng-fastbc7 by hand (see the README)")
+        raise ValueError("the launch options already set LD_PRELOAD; add bng-tune by hand (see the README)")
     if not options.strip():
         return f"{option} %command%"
     if "%command%" in options:
@@ -206,7 +207,7 @@ def main():
         entry[1] = escape(new)
     else:
         app.append(["LaunchOptions", escape(new)])
-    tmp = path + ".bng-fastbc7.tmp"
+    tmp = path + ".bng-tune.tmp"
     with open(tmp, "w", encoding="utf-8", newline="") as f:
         f.write(dump(tree))
     os.replace(tmp, path)
@@ -234,7 +235,7 @@ done
 # Warn if BeamNG is set to run through Proton: the hook only works with the native Linux build.
 if [ $action = install ] && python3 "$vdf_tool" compat "$steam_root/config/config.vdf" "$APPID" 2>/dev/null; then
   say "Warning: BeamNG.drive is set to run with Proton (Properties > Compatibility)."
-  echo "bng-fastbc7 only works with the native Linux version; untick 'Force the use of a specific"
+  echo "bng-tune only works with the native Linux version; untick 'Force the use of a specific"
   echo "Steam Play compatibility tool' for it to take effect."
 fi
 
@@ -318,7 +319,7 @@ fi
 stamp=$(date +%Y%m%d-%H%M%S)
 for cfg in "${configs[@]}"; do
   say "Launch options in ${cfg#"$steam_root"/}"
-  cp -p "$cfg" "$cfg.bak-bng-fastbc7-$stamp"
+  cp -p "$cfg" "$cfg.bak-bng-tune-$stamp"
   python3 "$vdf_tool" "$([ $action = install ] && echo add || echo remove)" "$cfg" "$APPID" "$OPTION" | sed 's/^/  /'
 done
 
@@ -326,11 +327,15 @@ if [ $action = uninstall ]; then
   rm -rf "$dest"
   say "Removed $dest"
 fi
+if [ -d "$old_dest" ]; then
+  rm -rf "$old_dest"
+  say "Removed the old bng-fastbc7 install in $old_dest"
+fi
 
 start_steam
 
 if [ $action = install ]; then
-  say "Done. Load a level in BeamNG.drive; ~/.cache/bng-fastbc7/events.log shows what it did."
+  say "Done. Load a level in BeamNG.drive; ~/.cache/bng-tune/events.log shows what it did."
 else
-  say "bng-fastbc7 removed."
+  say "bng-tune removed."
 fi

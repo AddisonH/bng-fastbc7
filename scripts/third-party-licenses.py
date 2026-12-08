@@ -20,7 +20,7 @@ resolved = {n["id"] for n in meta["resolve"]["nodes"]}
 root = pathlib.Path(__file__).resolve().parent.parent
 
 print("# Third-party licenses\n")
-print("`libbng_fastbc7.so` includes code from the following projects.\n")
+print("`libbng_tune.so` includes code from the following projects.\n")
 
 # The precompiled ISPC kernels shipped inside intel_tex_2 are Intel's ISPC Texture Compressor.
 intel = root / "tools/third_party/ispc_texcomp/license.txt"
@@ -28,7 +28,7 @@ print("## Intel ISPC Texture Compressor (kernels inside intel_tex_2)\n")
 print("License: MIT\n\n```\n" + intel.read_text().strip() + "\n```\n")
 
 for pkg in sorted(meta["packages"], key=lambda p: (p["name"], p["version"])):
-    if pkg["id"] not in resolved or pkg["name"] == "bng-fastbc7":
+    if pkg["id"] not in resolved or pkg["name"] == "bng-tune":
         continue
     crate_dir = pathlib.Path(pkg["manifest_path"]).parent
     files = sorted(

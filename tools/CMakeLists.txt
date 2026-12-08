@@ -4,7 +4,7 @@
 # Needs DirectXTex, DirectXMath and DirectX-Headers in CMAKE_PREFIX_PATH, sal.h on the include
 # path, and the ISPC compiler (for bench). See the README.
 cmake_minimum_required(VERSION 3.24)
-project(bng_fastbc7_tools LANGUAGES C CXX ISPC)
+project(bng_tune_tools LANGUAGES C CXX ISPC)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)

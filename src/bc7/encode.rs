@@ -60,17 +60,17 @@ pub struct Config {
 
 impl Config {
     pub fn from_env() -> Config {
-        let threads = std::env::var("BNG_FASTBC7_THREADS")
+        let threads = std::env::var("BNG_TUNE_BC7_THREADS")
             .ok()
             .and_then(|v| v.parse::<usize>().ok())
             .filter(|&n| n > 0)
             .unwrap_or_else(|| std::thread::available_parallelism().map_or(1, |n| n.get()));
-        let profile = std::env::var("BNG_FASTBC7_PROFILE")
+        let profile = std::env::var("BNG_TUNE_BC7_PROFILE")
             .ok()
             .and_then(|p| Profile::by_name(&p))
             .unwrap_or(PROFILES[3]);
         Config {
-            log_only: std::env::var("BNG_FASTBC7_MODE").is_ok_and(|m| m == "log"),
+            log_only: std::env::var("BNG_TUNE_BC7_MODE").is_ok_and(|m| m == "log"),
             threads,
             profile,
         }
@@ -82,7 +82,7 @@ fn pool(threads: usize) -> &'static rayon::ThreadPool {
     POOL.get_or_init(|| {
         rayon::ThreadPoolBuilder::new()
             .num_threads(threads)
-            .thread_name(|i| format!("fastbc7-{i}"))
+            .thread_name(|i| format!("bc7-{i}"))
             .build()
             .expect("thread pool")
     })

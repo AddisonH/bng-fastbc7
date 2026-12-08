@@ -155,8 +155,8 @@ fn install() -> Result<(), String> {
 
     // SAFETY: the symbol points at executable code at least this long.
     let prologue = unsafe { std::slice::from_raw_parts(target as *const u8, KNOWN_PROLOGUE.len()) };
-    if prologue != KNOWN_PROLOGUE && std::env::var_os("BNG_FASTBC7_FORCE").is_none() {
-        return Err("unexpected prologue at DirectX::Compress (game updated?); BNG_FASTBC7_FORCE=1 overrides".into());
+    if prologue != KNOWN_PROLOGUE && std::env::var_os("BNG_TUNE_BC7_FORCE").is_none() {
+        return Err("unexpected prologue at DirectX::Compress (game updated?); BNG_TUNE_BC7_FORCE=1 overrides".into());
     }
 
     // SAFETY: the addresses come from the game's own exports with the signatures in `dx`.
@@ -196,14 +196,14 @@ pub(crate) fn init() {
     let result = catch_unwind(install).unwrap_or_else(|_| Err("panicked while installing".into()));
     match &result {
         Ok(()) => log::line(format_args!(
-            "bng-fastbc7 {} installed: mode={} profile={} threads={}",
+            "bng-tune {} installed: mode={} profile={} threads={}",
             env!("CARGO_PKG_VERSION"),
             if config.log_only { "log" } else { "fast" },
             config.profile.name,
             config.threads
         )),
         Err(e) => log::line(format_args!(
-            "bng-fastbc7 {} NOT installed: {e}",
+            "bng-tune {} NOT installed: {e}",
             env!("CARGO_PKG_VERSION")
         )),
     }
@@ -219,7 +219,7 @@ pub(crate) fn init() {
 /// The pointers must be what `DirectX::Compress` would receive, and the function pointers must
 /// have the signatures in `dx`.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn bng_fastbc7_selftest(
+pub unsafe extern "C" fn bng_tune_bc7_selftest(
     src: *const Image,
     nimages: usize,
     metadata: *const TexMetadata,

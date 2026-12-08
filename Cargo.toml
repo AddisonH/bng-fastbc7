@@ -1,10 +1,10 @@
 [package]
-name = "bng-fastbc7"
+name = "bng-tune"
 version = "0.2.1"
 edition = "2024"
 description = "LD_PRELOAD hook that replaces BeamNG.drive's DirectXTex BC7 encoder with Intel's ISPC encoder on all cores"
 license = "MIT OR Apache-2.0"
-repository = "https://github.com/AddisonH/bng-fastbc7"
+repository = "https://github.com/AddisonH/bng-tune"
 publish = false
 
 [lib]

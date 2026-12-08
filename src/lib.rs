@@ -1,4 +1,4 @@
-//! bng-fastbc7: replaces BeamNG.drive's DirectXTex BC7 encoder with Intel's ISPC BC7 encoder
+//! bng-tune: replaces BeamNG.drive's DirectXTex BC7 encoder with Intel's ISPC BC7 encoder
 //! running on all cores. Loaded with `LD_PRELOAD` into the native Linux build.
 
 mod bc7;
@@ -29,7 +29,7 @@ fn dlsym(name: &CStr) -> *mut c_void {
 
 #[ctor::ctor(unsafe)]
 fn init() {
-    if std::env::var_os("BNG_FASTBC7_DISABLE").is_some() || !is_main_beamng_process() {
+    if std::env::var_os("BNG_TUNE_DISABLE").is_some() || !is_main_beamng_process() {
         return;
     }
     log::open();
@@ -38,6 +38,6 @@ fn init() {
 
 /// Lets other tools check the library version.
 #[unsafe(no_mangle)]
-pub extern "C" fn bng_fastbc7_version() -> *const std::ffi::c_char {
+pub extern "C" fn bng_tune_version() -> *const std::ffi::c_char {
     concat!(env!("CARGO_PKG_VERSION"), "\0").as_ptr().cast()
 }

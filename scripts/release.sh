@@ -4,10 +4,10 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 version=$(cargo metadata --no-deps --format-version 1 | python3 -c 'import json,sys; print(json.load(sys.stdin)["packages"][0]["version"])')
-name=bng-fastbc7-$version-x86_64-linux
+name=bng-tune-$version-x86_64-linux
 
 cargo build --release --locked
-lib=target/release/libbng_fastbc7.so
+lib=target/release/libbng_tune.so
 
 # The game runs in the Steam Linux Runtime on the host's glibc; keep the requirement low.
 max_glibc=$(objdump -T "$lib" | grep -oE 'GLIBC_[0-9.]+' | sort -Vu | tail -1)
