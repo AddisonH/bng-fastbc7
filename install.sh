@@ -144,13 +144,28 @@ def unescape(s):
 def escape(s):
     return s.replace("\\", "\\\\").replace('"', '\\"')
 
-OURS = re.compile(r"LD_PRELOAD=\S*libbng_(fastbc7|tune)\.so\S*\s*")
+PRELOAD = re.compile(r"(?<!\S)LD_PRELOAD=(\S*)(\s*)")
+OURS = re.compile(r"libbng_(fastbc7|tune)\.so$")
+
+def edit_preload(options, ours):
+    """Drops our library from every LD_PRELOAD= value, keeping the other entries, and puts `ours`
+    first in the first one. Returns the new options and whether there was an LD_PRELOAD=."""
+    found = False
+    def edit(m):
+        nonlocal found
+        entries = [e for e in m.group(1).split(":") if e and not OURS.search(e)]
+        if ours and not found:
+            entries.insert(0, ours)
+        found = True
+        if entries in ([], ["$LD_PRELOAD"]):
+            return ""
+        return "LD_PRELOAD=" + ":".join(entries) + m.group(2)
+    return PRELOAD.sub(edit, options).strip(), found
 
 def add(options, option):
-    if OURS.search(options):
-        return OURS.sub(option + " ", options).strip()
-    if "LD_PRELOAD=" in options:
-        raise ValueError("the launch options already set LD_PRELOAD; add bng-tune by hand (see the README)")
+    new, found = edit_preload(options, option.removeprefix("LD_PRELOAD=").split(":")[0])
+    if found:
+        return new
     if not options.strip():
         return f"{option} %command%"
     if "%command%" in options:
@@ -160,7 +175,7 @@ def add(options, option):
     return f"{option} %command% {options.strip()}"
 
 def remove(options):
-    new = OURS.sub("", options).strip()
+    new, _ = edit_preload(options, None)
     return "" if new == "%command%" else new
 
 def find(items, key):
