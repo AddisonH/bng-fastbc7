@@ -4,8 +4,8 @@
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use intel_tex_2::bc7::{self, EncodeSettings};
 use intel_tex_2::RgbaSurface;
+use intel_tex_2::bc7::{self, EncodeSettings};
 use rayon::prelude::*;
 
 use crate::Game;
@@ -19,11 +19,31 @@ pub struct Profile {
 }
 
 const PROFILES: [Profile; 5] = [
-    Profile { name: "ultrafast", opaque: bc7::opaque_ultra_fast_settings, alpha: bc7::alpha_ultra_fast_settings },
-    Profile { name: "veryfast", opaque: bc7::opaque_very_fast_settings, alpha: bc7::alpha_very_fast_settings },
-    Profile { name: "fast", opaque: bc7::opaque_fast_settings, alpha: bc7::alpha_fast_settings },
-    Profile { name: "basic", opaque: bc7::opaque_basic_settings, alpha: bc7::alpha_basic_settings },
-    Profile { name: "slow", opaque: bc7::opaque_slow_settings, alpha: bc7::alpha_slow_settings },
+    Profile {
+        name: "ultrafast",
+        opaque: bc7::opaque_ultra_fast_settings,
+        alpha: bc7::alpha_ultra_fast_settings,
+    },
+    Profile {
+        name: "veryfast",
+        opaque: bc7::opaque_very_fast_settings,
+        alpha: bc7::alpha_very_fast_settings,
+    },
+    Profile {
+        name: "fast",
+        opaque: bc7::opaque_fast_settings,
+        alpha: bc7::alpha_fast_settings,
+    },
+    Profile {
+        name: "basic",
+        opaque: bc7::opaque_basic_settings,
+        alpha: bc7::alpha_basic_settings,
+    },
+    Profile {
+        name: "slow",
+        opaque: bc7::opaque_slow_settings,
+        alpha: bc7::alpha_slow_settings,
+    },
 ];
 
 impl Profile {
@@ -49,7 +69,11 @@ impl Config {
             .ok()
             .and_then(|p| Profile::by_name(&p))
             .unwrap_or(PROFILES[3]);
-        Config { log_only: std::env::var("BNG_FASTBC7_MODE").is_ok_and(|m| m == "log"), threads, profile }
+        Config {
+            log_only: std::env::var("BNG_FASTBC7_MODE").is_ok_and(|m| m == "log"),
+            threads,
+            profile,
+        }
     }
 }
 
@@ -137,24 +161,48 @@ pub fn unsupported_reason(
 struct XmVector([f32; 4]);
 
 /// Writes row `y` of `src` into `dst` as RGBA8 (`src.width` pixels).
-fn convert_row(src: &Image, y: usize, dst: &mut [u8], scratch: &mut Vec<XmVector>, game: &Game) -> bool {
+fn convert_row(
+    src: &Image,
+    y: usize,
+    dst: &mut [u8],
+    scratch: &mut Vec<XmVector>,
+    game: &Game,
+) -> bool {
     let w = src.width;
     // SAFETY: `pixels` holds `height` rows of `row_pitch` bytes.
     let s = unsafe { std::slice::from_raw_parts(src.pixels.add(y * src.row_pitch), src.row_pitch) };
     let dst = &mut dst[..w * 4];
     match src.format {
         dx::R8G8B8A8_UNORM | dx::R8G8B8A8_UNORM_SRGB => dst.copy_from_slice(&s[..w * 4]),
-        dx::B8G8R8A8_UNORM | dx::B8G8R8A8_UNORM_SRGB | dx::B8G8R8X8_UNORM | dx::B8G8R8X8_UNORM_SRGB => {
+        dx::B8G8R8A8_UNORM
+        | dx::B8G8R8A8_UNORM_SRGB
+        | dx::B8G8R8X8_UNORM
+        | dx::B8G8R8X8_UNORM_SRGB => {
             let opaque = matches!(src.format, dx::B8G8R8X8_UNORM | dx::B8G8R8X8_UNORM_SRGB);
-            for (d, s) in dst.as_chunks_mut::<4>().0.iter_mut().zip(s.as_chunks::<4>().0) {
+            for (d, s) in dst
+                .as_chunks_mut::<4>()
+                .0
+                .iter_mut()
+                .zip(s.as_chunks::<4>().0)
+            {
                 d.copy_from_slice(&[s[2], s[1], s[0], if opaque { 255 } else { s[3] }]);
             }
         }
         format => {
-            let Some(load) = game.load_scanline else { return false };
+            let Some(load) = game.load_scanline else {
+                return false;
+            };
             scratch.resize(w, XmVector::default());
             // SAFETY: `scratch` holds `w` aligned XMVECTORs; `s` is one source row.
-            if !unsafe { load(scratch.as_mut_ptr().cast(), w, s.as_ptr(), src.row_pitch, format) } {
+            if !unsafe {
+                load(
+                    scratch.as_mut_ptr().cast(),
+                    w,
+                    s.as_ptr(),
+                    src.row_pitch,
+                    format,
+                )
+            } {
                 return false;
             }
             for (d, v) in dst.as_chunks_mut::<4>().0.iter_mut().zip(scratch.iter()) {
@@ -237,7 +285,9 @@ pub unsafe fn fast_compress(
         if s.width != d.width || s.height != d.height || s.pixels.is_null() || d.pixels.is_null() {
             return fail(out);
         }
-        let Some(opaque) = is_opaque(s, game) else { return fail(out) };
+        let Some(opaque) = is_opaque(s, game) else {
+            return fail(out);
+        };
         if d.row_pitch < s.width.div_ceil(4) * 16 {
             return fail(out);
         }
@@ -245,12 +295,19 @@ pub unsafe fn fast_compress(
             src: s,
             dst: d.pixels,
             dst_pitch: d.row_pitch,
-            settings: if opaque { &opaque_settings } else { &alpha_settings },
+            settings: if opaque {
+                &opaque_settings
+            } else {
+                &alpha_settings
+            },
         });
     }
 
-    let items: Vec<(usize, usize)> =
-        jobs.iter().enumerate().flat_map(|(j, job)| (0..job.src.height.div_ceil(4)).map(move |r| (j, r))).collect();
+    let items: Vec<(usize, usize)> = jobs
+        .iter()
+        .enumerate()
+        .flat_map(|(j, job)| (0..job.src.height.div_ceil(4)).map(move |r| (j, r)))
+        .collect();
 
     let failed = AtomicBool::new(false);
     pool(config.threads).install(|| {
@@ -277,11 +334,18 @@ pub unsafe fn fast_compress(
                         row.copy_within((s.width - 1) * 4..s.width * 4, x * 4);
                     }
                 }
-                let surface =
-                    RgbaSurface { data: band, width: padded_w as u32, height: 4, stride: (padded_w * 4) as u32 };
+                let surface = RgbaSurface {
+                    data: band,
+                    width: padded_w as u32,
+                    height: 4,
+                    stride: (padded_w * 4) as u32,
+                };
                 // SAFETY: this block row of the destination belongs to this work item only.
                 let blocks = unsafe {
-                    std::slice::from_raw_parts_mut(job.dst.add(block_row * job.dst_pitch), blocks_wide * 16)
+                    std::slice::from_raw_parts_mut(
+                        job.dst.add(block_row * job.dst_pitch),
+                        blocks_wide * 16,
+                    )
                 };
                 bc7::compress_blocks_into(job.settings, &surface, blocks);
             },

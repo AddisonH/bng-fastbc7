@@ -39,7 +39,8 @@ static ORIGINAL_US: AtomicU64 = AtomicU64::new(0);
 
 const COMPRESS_SYM: &CStr =
     c"_ZN7DirectX8CompressEPKNS_5ImageEmRKNS_11TexMetadataE11DXGI_FORMATNS_18TEX_COMPRESS_FLAGSEfRNS_12ScratchImageE";
-const INITIALIZE_SYM: &CStr = c"_ZN7DirectX12ScratchImage10InitializeERKNS_11TexMetadataENS_8CP_FLAGSE";
+const INITIALIZE_SYM: &CStr =
+    c"_ZN7DirectX12ScratchImage10InitializeERKNS_11TexMetadataENS_8CP_FLAGSE";
 const RELEASE_SYM: &CStr = c"_ZN7DirectX12ScratchImage7ReleaseEv";
 /// Older DirectXTex (BeamNG 0.40) exports `DirectX::_LoadScanline`; newer ones
 /// `DirectX::Internal::LoadScanline`.
@@ -52,7 +53,8 @@ const LOAD_SCANLINE_SYMS: [&CStr; 2] = [
 /// push r13; push r12; push rbp; push rbx; sub rsp,0x58. A different prologue means a different
 /// build of DirectXTex, whose struct layouts we have not checked.
 const KNOWN_PROLOGUE: [u8; 18] = [
-    0xf3, 0x0f, 0x1e, 0xfa, 0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x55, 0x53, 0x48, 0x83, 0xec, 0x58,
+    0xf3, 0x0f, 0x1e, 0xfa, 0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x55, 0x53, 0x48, 0x83,
+    0xec, 0x58,
 ];
 
 /// The detour target: same signature as `DirectX::Compress`.
@@ -66,7 +68,9 @@ unsafe extern "C" fn hook_compress(
     out: *mut ScratchImage,
 ) -> i32 {
     let start = Instant::now();
-    let config = CONFIG.get().expect("configured before the detour is enabled");
+    let config = CONFIG
+        .get()
+        .expect("configured before the detour is enabled");
     let game = GAME.get().expect("resolved before the detour is enabled");
     // SAFETY: the game passes valid pointers, as it would to the original.
     let (images, md) = unsafe { (std::slice::from_raw_parts(src, nimages.max(1)), &*metadata) };
@@ -112,7 +116,12 @@ unsafe extern "C" fn hook_compress(
 
     let start = Instant::now();
     // SAFETY: calls the original function with the caller's arguments.
-    let hr = unsafe { DETOUR.get().unwrap().call(src, nimages, metadata, format, flags, threshold, out) };
+    let hr = unsafe {
+        DETOUR
+            .get()
+            .unwrap()
+            .call(src, nimages, metadata, format, flags, threshold, out)
+    };
     let us = start.elapsed().as_micros() as u64;
     ORIGINAL_CALLS.fetch_add(1, Ordering::Relaxed);
     ORIGINAL_US.fetch_add(us, Ordering::Relaxed);
@@ -133,13 +142,19 @@ unsafe extern "C" fn hook_compress(
 }
 
 fn is_main_beamng_process() -> bool {
-    let Ok(exe) = std::fs::read_link("/proc/self/exe") else { return false };
+    let Ok(exe) = std::fs::read_link("/proc/self/exe") else {
+        return false;
+    };
     if !exe.to_string_lossy().contains("BeamNG.drive.x64") {
         return false;
     }
     // CEF helper processes run the same binary with --type=...
-    let Ok(cmdline) = std::fs::read("/proc/self/cmdline") else { return false };
-    !cmdline.split(|&b| b == 0).any(|arg| arg.starts_with(b"--type="))
+    let Ok(cmdline) = std::fs::read("/proc/self/cmdline") else {
+        return false;
+    };
+    !cmdline
+        .split(|&b| b == 0)
+        .any(|arg| arg.starts_with(b"--type="))
 }
 
 fn dlsym(name: &CStr) -> *mut c_void {
@@ -156,7 +171,10 @@ fn install() -> Result<(), String> {
             "DirectXTex symbols missing (Compress={target:?} Initialize={initialize:?} Release={release:?})"
         ));
     }
-    let load_scanline = LOAD_SCANLINE_SYMS.iter().map(|s| dlsym(s)).find(|p| !p.is_null());
+    let load_scanline = LOAD_SCANLINE_SYMS
+        .iter()
+        .map(|s| dlsym(s))
+        .find(|p| !p.is_null());
 
     // SAFETY: the symbol points at executable code at least this long.
     let prologue = unsafe { std::slice::from_raw_parts(target as *const u8, KNOWN_PROLOGUE.len()) };
@@ -169,7 +187,8 @@ fn install() -> Result<(), String> {
         Game {
             initialize: std::mem::transmute::<*mut c_void, InitializeFn>(initialize),
             release: std::mem::transmute::<*mut c_void, ReleaseFn>(release),
-            load_scanline: load_scanline.map(|p| std::mem::transmute::<*mut c_void, LoadScanlineFn>(p)),
+            load_scanline: load_scanline
+                .map(|p| std::mem::transmute::<*mut c_void, LoadScanlineFn>(p)),
         }
     };
     let _ = GAME.set(game);
@@ -177,7 +196,8 @@ fn install() -> Result<(), String> {
     // SAFETY: `target` is DirectX::Compress, whose signature `CompressFn` mirrors.
     let detour = unsafe {
         let target: CompressFn = std::mem::transmute::<*mut c_void, CompressFn>(target);
-        GenericDetour::<CompressFn>::new(target, hook_compress as CompressFn).map_err(|e| format!("detour: {e}"))?
+        GenericDetour::<CompressFn>::new(target, hook_compress as CompressFn)
+            .map_err(|e| format!("detour: {e}"))?
     };
     let detour = DETOUR.get_or_init(|| detour);
     // SAFETY: runs from the library constructor, before the game starts any thread.
@@ -210,7 +230,10 @@ fn init() {
             config.profile.name,
             config.threads
         )),
-        Err(e) => log::line(format_args!("bng-fastbc7 {} NOT installed: {e}", env!("CARGO_PKG_VERSION"))),
+        Err(e) => log::line(format_args!(
+            "bng-fastbc7 {} NOT installed: {e}",
+            env!("CARGO_PKG_VERSION")
+        )),
     }
     // SAFETY: registers a plain extern "C" function.
     unsafe { libc::atexit(summary) };
@@ -258,10 +281,22 @@ pub unsafe extern "C" fn bng_fastbc7_selftest(
     let (images, md) = unsafe { (std::slice::from_raw_parts(src, nimages.max(1)), &*metadata) };
     let (Some(initialize), Some(release)) = (initialize, release) else {
         // Without the allocation functions we can only answer whether we would take the request.
-        let dummy = Game { initialize: dx::unreachable_initialize, release: dx::unreachable_release, load_scanline };
-        return if encode::unsupported_reason(images, nimages, md, format, flags, &dummy).is_some() { 1 } else { 0 };
+        let dummy = Game {
+            initialize: dx::unreachable_initialize,
+            release: dx::unreachable_release,
+            load_scanline,
+        };
+        return if encode::unsupported_reason(images, nimages, md, format, flags, &dummy).is_some() {
+            1
+        } else {
+            0
+        };
     };
-    let game = Game { initialize, release, load_scanline };
+    let game = Game {
+        initialize,
+        release,
+        load_scanline,
+    };
     if encode::unsupported_reason(images, nimages, md, format, flags, &game).is_some() {
         return 1;
     }

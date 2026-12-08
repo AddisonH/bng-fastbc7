@@ -23,14 +23,21 @@ pub fn open() {
     if std::fs::create_dir_all(&dir).is_err() {
         return;
     }
-    if let Ok(f) = OpenOptions::new().create(true).append(true).open(dir.join("events.log")) {
+    if let Ok(f) = OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(dir.join("events.log"))
+    {
         let _ = LOG.set(Mutex::new(f));
     }
 }
 
 pub fn line(args: Arguments) {
     let Some(log) = LOG.get() else { return };
-    let t = START.get().map(|s| s.elapsed().as_secs_f64()).unwrap_or(0.0);
+    let t = START
+        .get()
+        .map(|s| s.elapsed().as_secs_f64())
+        .unwrap_or(0.0);
     if let Ok(mut f) = log.lock() {
         let _ = writeln!(f, "{t:9.3} {args}");
     }

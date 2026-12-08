@@ -46,15 +46,26 @@ const _: () = {
 };
 
 // DirectXTex's flag enums are `: unsigned long`, so 64-bit on Linux.
-pub type CompressFn =
-    unsafe extern "C" fn(*const Image, usize, *const TexMetadata, u32, u64, f32, *mut ScratchImage) -> i32;
+pub type CompressFn = unsafe extern "C" fn(
+    *const Image,
+    usize,
+    *const TexMetadata,
+    u32,
+    u64,
+    f32,
+    *mut ScratchImage,
+) -> i32;
 pub type InitializeFn = unsafe extern "C" fn(*mut ScratchImage, *const TexMetadata, u64) -> i32;
 pub type ReleaseFn = unsafe extern "C" fn(*mut ScratchImage);
 /// `bool _LoadScanline(XMVECTOR* dst, size_t count, const void* src, size_t size, DXGI_FORMAT)`;
 /// `dst` must be 16-byte aligned.
 pub type LoadScanlineFn = unsafe extern "C" fn(*mut [f32; 4], usize, *const u8, usize, u32) -> bool;
 
-pub unsafe extern "C" fn unreachable_initialize(_: *mut ScratchImage, _: *const TexMetadata, _: u64) -> i32 {
+pub unsafe extern "C" fn unreachable_initialize(
+    _: *mut ScratchImage,
+    _: *const TexMetadata,
+    _: u64,
+) -> i32 {
     E_FAIL
 }
 pub unsafe extern "C" fn unreachable_release(_: *mut ScratchImage) {}
