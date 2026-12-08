@@ -1,8 +1,9 @@
-//! bng-tune: replaces BeamNG.drive's DirectXTex BC7 encoder with Intel's ISPC BC7 encoder
-//! running on all cores. Loaded with `LD_PRELOAD` into the native Linux build.
+//! bng-tune: performance fixes for the native Linux build of BeamNG.drive, loaded with
+//! `LD_PRELOAD`. Each lives in its own module and can be turned off on its own.
 
 mod bc7;
 mod log;
+mod ui;
 
 use std::ffi::{CStr, c_void};
 
@@ -33,7 +34,12 @@ fn init() {
         return;
     }
     log::open();
-    bc7::init();
+    if std::env::var_os("BNG_TUNE_BC7_DISABLE").is_none() {
+        bc7::init();
+    }
+    if std::env::var_os("BNG_TUNE_UI_DISABLE").is_none() {
+        ui::init();
+    }
 }
 
 /// Lets other tools check the library version.
